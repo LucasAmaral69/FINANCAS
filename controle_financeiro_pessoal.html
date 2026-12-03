@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXO.FIN — Controle Financeiro Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.35);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.6);
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .grid-bg {
+            background-image: radial-gradient(rgba(59, 130, 246, 0.07) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .dark .grid-bg {
+            background-image: radial-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .anim-in {
+            animation: fadeSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#090b10] dark:text-slate-100 min-h-screen flex flex-col grid-bg selection:bg-blue-600 selection:text-white">
+
+    <!-- Tela de Acesso -->
+    <div id="tela-login" class="fixed inset-0 z-[80] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900/95 border border-slate-800 rounded-2xl p-7 shadow-2xl">
+            <div class="flex items-center gap-3 mb-7">
+                <div class="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+                    <i class="fa-solid fa-shield-halved text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-widest uppercase text-white">NEXO<span class="text-blue-400">.FIN</span></h1>
+                    <p class="text-[11px] text-slate-500">Controle Pessoal</p>
+                </div>
+            </div>
+
+            <form id="form-login" class="space-y-4">
+                <div>
+                    <label for="login-usuario" class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Usuário</label>
+                    <input id="login-usuario" type="text" required autocomplete="username" placeholder="Usuário"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 transition">
+                </div>
+
+                <div>
+                    <label for="login-senha" class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
+                    <div class="relative">
+                        <input id="login-senha" type="password" required autocomplete="current-password" placeholder="••••••••"
+                            class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-800 bg-slate-950 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 transition">
+                        <button type="button" id="btn-ver-senha" class="absolute inset-y-0 right-3 flex items-center text-slate-500 hover:text-slate-300" title="Mostrar/Ocultar">
+                            <i class="fa-regular fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <p id="login-erro" class="hidden text-xs text-rose-400 bg-rose-950/40 border border-rose-900/60 rounded-lg px-3 py-2 text-center">
+                    Credenciais inválidas.
+                </p>
+
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs uppercase tracking-wider transition">
+                    Entrar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Interface Principal -->
+    <div id="app-principal" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen">
+
+        <!-- Overlay Mobile -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+        <!-- Barra Lateral -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 glass-panel border-r border-slate-200 dark:border-slate-800/90 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+            <div>
+                <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800/90">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.75)]"></span>
+                        <span class="font-bold text-sm tracking-widest uppercase">NEXO<span class="text-blue-500">.FIN</span></span>
+                    </div>
+                    <button id="btn-fechar-sidebar" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <nav class="p-3 space-y-1" aria-label="Menu">
+                    <p class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">Módulos</p>
+
+                    <button data-aba="geral" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-500/15 dark:text-blue-400 transition">
+                        <i class="fa-solid fa-grid-2 w-4 text-center"></i>
+                        <span>Visão Geral</span>
+                    </button>
+
+                    <button data-aba="metas" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-bullseye w-4 text-center"></i>
+                        <span>Metas</span>
+                    </button>
+
+                    <button data-aba="caixinhas" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-cube w-4 text-center"></i>
+                        <span>Caixinhas</span>
+                    </button>
+
+                    <button data-aba="investimentos" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                        <span>Investimentos</span>
+                    </button>
+
+                    <button data-aba="fixas" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-regular fa-calendar-check w-4 text-center"></i>
+                        <span>Despesas Fixas</span>
+                    </button>
+
+                    <button data-aba="tudo" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-layer-group w-4 text-center"></i>
+                        <span>Tudo</span>
+                    </button>
+                </nav>
+
+                <div class="px-3 pt-2 space-y-1">
+                    <p class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">Estrutura</p>
+                    <button onclick="abrirModalContas()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-wallet w-4 text-center"></i>
+                        <span>Contas & Carteiras</span>
+                    </button>
+                    <button onclick="abrirModalCategorias()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition">
+                        <i class="fa-solid fa-tag w-4 text-center"></i>
+                        <span>Categorias</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 dark:border-slate-800/90 space-y-2">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-exportar" class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-medium bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 transition">
+                        <i class="fa-solid fa-arrow-down"></i> Backup
+                    </button>
+                    <label class="flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-medium bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-up"></i> Restaurar
+                        <input id="input-importar" type="file" accept=".json" class="hidden">
+                    </label>
+                </div>
+                <button id="btn-sair" class="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-[11px] font-medium text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition">
+                    <i class="fa-solid fa-power-off"></i> Sair
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área de Trabalho -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- Topbar -->
+            <header class="sticky top-0 z-30 h-16 glass-panel border-b border-slate-200 dark:border-slate-800/90 px-4 sm:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button id="btn-abrir-sidebar" class="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                        <i class="fa-solid fa-bars text-sm"></i>
+                    </button>
+                    <h2 id="titulo-pagina" class="text-sm font-semibold tracking-wide text-slate-800 dark:text-slate-100">Visão Geral</h2>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <input id="filtro-mes" type="month" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium num focus:outline-none focus:border-blue-500">
+                    <button id="btn-tema" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-blue-500 transition" title="Alternar Tema">
+                        <i id="icone-tema" class="fa-solid fa-sun text-xs"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Conteúdo -->
+            <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+
+                <!-- SEÇÃO: VISÃO GERAL -->
+                <div id="secao-geral" class="space-y-6">
+
+                    <!-- Métricas Principais -->
+                    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Saldo Disponível</span>
+                            <p id="card-saldo" class="text-xl font-bold num mt-1.5 text-slate-900 dark:text-white">R$ 0,00</p>
+                            <p id="card-saldo-previsto" class="text-[11px] text-slate-500 mt-1 num">Previsto: R$ 0,00</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Entradas (Mês)</span>
+                            <p id="card-receitas" class="text-xl font-bold num mt-1.5 text-emerald-600 dark:text-emerald-400">R$ 0,00</p>
+                            <p id="card-receitas-pendentes" class="text-[11px] text-slate-500 mt-1 num">Pendente: R$ 0,00</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Saídas (Mês)</span>
+                            <p id="card-despesas" class="text-xl font-bold num mt-1.5 text-rose-600 dark:text-rose-400">R$ 0,00</p>
+                            <p id="card-despesas-pendentes" class="text-[11px] text-slate-500 mt-1 num">A pagar: R$ 0,00</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Patrimônio</span>
+                            <p id="card-patrimonio" class="text-xl font-bold num mt-1.5 text-blue-600 dark:text-blue-400">R$ 0,00</p>
+                            <p id="card-economia-mes" class="text-[11px] text-slate-500 mt-1 num">Economia: 0%</p>
+                        </div>
+                    </section>
+
+                    <!-- Contas -->
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contas Ativas</span>
+                            <button onclick="abrirModalContas()" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">+ Gerenciar</button>
+                        </div>
+                        <div id="lista-cards-contas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                    </section>
+
+                    <!-- Novo Registro + Visualização -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Formulário -->
+                        <section class="lg:col-span-5 p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">Novo Registro</h3>
+
+                            <form id="form-lancamento" class="space-y-3">
+                                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tipo" value="despesa" checked class="peer hidden">
+                                        <div class="py-1.5 text-center text-xs font-semibold rounded-lg peer-checked:bg-rose-600 peer-checked:text-white text-slate-500 transition">Saída</div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tipo" value="receita" class="peer hidden">
+                                        <div class="py-1.5 text-center text-xs font-semibold rounded-lg peer-checked:bg-emerald-600 peer-checked:text-white text-slate-500 transition">Entrada</div>
+                                    </label>
+                                </div>
+
+                                <input id="lancamento-descricao" type="text" required placeholder="Descrição"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500">
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <input id="lancamento-valor" type="number" step="0.01" min="0.01" required placeholder="Valor (R$)"
+                                        class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num focus:outline-none focus:border-blue-500">
+                                    <input id="lancamento-data" type="date" required
+                                        class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num focus:outline-none focus:border-blue-500">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <select id="lancamento-categoria" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500"></select>
+                                    <select id="lancamento-conta" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500"></select>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <select id="lancamento-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500">
+                                        <option value="pago">Efetivado (Pago)</option>
+                                        <option value="pendente">Pendente</option>
+                                    </select>
+                                    <select id="lancamento-repeticao" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500">
+                                        <option value="unico">Único</option>
+                                        <option value="parcelado">Parcelado (Nx)</option>
+                                        <option value="fixo">Fixo (12m)</option>
+                                    </select>
+                                </div>
+
+                                <div id="box-parcelas" class="hidden">
+                                    <input id="lancamento-parcelas" type="number" min="2" max="60" value="2" placeholder="Qtd. parcelas"
+                                        class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                </div>
+
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-xs uppercase tracking-wider transition">
+                                    Registrar
+                                </button>
+                            </form>
+                        </section>
+
+                        <!-- Gráficos -->
+                        <section class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs flex flex-col">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Distribuição</span>
+                                <div class="relative flex-1 min-h-[210px] flex items-center justify-center">
+                                    <canvas id="grafico-categorias"></canvas>
+                                </div>
+                            </div>
+                            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs flex flex-col">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Fluxo 6 Meses</span>
+                                <div class="relative flex-1 min-h-[210px] flex items-center justify-center">
+                                    <canvas id="grafico-evolucao"></canvas>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Ranking Detalhado por Categoria -->
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Detalhamento por Categoria</span>
+                            <button onclick="abrirModalCategorias()" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">+ Nova Categoria</button>
+                        </div>
+                        <div id="ranking-categorias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </section>
+
+                    <!-- Extrato -->
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Extrato do Período</span>
+                            <div class="flex flex-wrap gap-2">
+                                <input id="busca-extrato" type="text" placeholder="Buscar..." class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500">
+                                <select id="filtro-tipo-extrato" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500">
+                                    <option value="todos">Todos</option>
+                                    <option value="receita">Entradas</option>
+                                    <option value="despesa">Saídas</option>
+                                    <option value="pendente">Pendentes</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                                        <th class="py-2.5 px-3">Descrição</th>
+                                        <th class="py-2.5 px-3">Categoria</th>
+                                        <th class="py-2.5 px-3">Conta</th>
+                                        <th class="py-2.5 px-3">Data</th>
+                                        <th class="py-2.5 px-3">Status</th>
+                                        <th class="py-2.5 px-3 text-right">Valor</th>
+                                        <th class="py-2.5 px-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-lancamentos" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- SEÇÃO: METAS -->
+                <div id="secao-metas" class="hidden space-y-5">
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h3 class="text-sm font-semibold">Tetos de Gastos Mensais</h3>
+                                <p class="text-xs text-slate-400">Limites definidos por categoria de saída.</p>
+                            </div>
+                            <button onclick="abrirModalCategorias()" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90 transition">
+                                Configurar Tetos
+                            </button>
+                        </div>
+                        <div id="lista-metas-detalhada" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </section>
+                </div>
+
+                <!-- SEÇÃO: CAIXINHAS -->
+                <div id="secao-caixinhas" class="hidden space-y-5">
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-sm font-semibold">Caixinhas & Reservas</h3>
+                                <p class="text-xs text-slate-400">Acumulado: <span id="total-caixinhas" class="font-semibold text-blue-600 dark:text-blue-400 num">R$ 0,00</span></p>
+                            </div>
+                            <form id="form-caixinha" class="flex flex-wrap gap-2">
+                                <input id="caixinha-nome" type="text" required placeholder="Nome da reserva" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                <input id="caixinha-atual" type="number" step="0.01" min="0" required placeholder="Guardado" class="w-28 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                <input id="caixinha-meta" type="number" step="0.01" min="1" required placeholder="Objetivo" class="w-28 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Criar</button>
+                            </form>
+                        </div>
+                        <div id="lista-caixinhas" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                    </section>
+                </div>
+
+                <!-- SEÇÃO: INVESTIMENTOS -->
+                <div id="secao-investimentos" class="hidden space-y-5">
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-sm font-semibold">Carteira de Investimentos</h3>
+                                <p class="text-xs text-slate-400">Total alocado: <span id="total-investimentos" class="font-semibold text-blue-600 dark:text-blue-400 num">R$ 0,00</span></p>
+                            </div>
+                            <form id="form-investimento" class="flex flex-wrap gap-2">
+                                <input id="inv-nome" type="text" required placeholder="Ativo (ex: CDB, Tesouro)" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                <select id="inv-classe" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                    <option value="Renda Fixa">Renda Fixa</option>
+                                    <option value="Ações / ETFs">Ações / ETFs</option>
+                                    <option value="Fundos Imobiliários">Fundos Imobiliários</option>
+                                    <option value="Cripto / Outros">Cripto / Outros</option>
+                                </select>
+                                <input id="inv-valor" type="number" step="0.01" min="0" required placeholder="Valor (R$)" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Adicionar</button>
+                            </form>
+                        </div>
+                        <div id="lista-investimentos" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                    </section>
+                </div>
+
+                <!-- SEÇÃO: DESPESAS FIXAS -->
+                <div id="secao-fixas" class="hidden space-y-5">
+                    <section class="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-sm font-semibold">Compromissos Fixos do Período</h3>
+                                <p class="text-xs text-slate-400">
+                                    Pago: <span id="fixas-total-pago" class="text-emerald-600 dark:text-emerald-400 font-semibold num">R$ 0,00</span> ·
+                                    Aberto: <span id="fixas-total-pendente" class="text-rose-600 dark:text-rose-400 font-semibold num">R$ 0,00</span>
+                                </p>
+                            </div>
+                            <form id="form-fixa-rapida" class="flex flex-wrap gap-2">
+                                <input id="fixa-descricao" type="text" required placeholder="Descrição (ex: Aluguel)" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                <input id="fixa-valor" type="number" step="0.01" min="0.01" required placeholder="Valor" class="w-28 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                <input id="fixa-dia" type="number" min="1" max="31" value="10" placeholder="Dia" class="w-16 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                                <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Gerar 12m</button>
+                            </form>
+                        </div>
+                        <div id="lista-despesas-fixas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </section>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL UNIVERSAL DE EDIÇÃO -->
+    <div id="modal-edicao" class="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl anim-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 id="modal-edicao-titulo" class="text-sm font-bold tracking-wide">Editar Registro</h3>
+                <button type="button" onclick="fecharModalEdicao()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-edicao-dinamico" class="space-y-3.5"></form>
+        </div>
+    </div>
+
+    <!-- MODAL CONTAS -->
+    <div id="modal-contas" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl anim-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold">Contas & Carteiras</h3>
+                <button type="button" onclick="fecharModalContas()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-nova-conta" class="flex gap-2 mb-4">
+                <input id="nova-conta-nome" type="text" required placeholder="Nome da conta" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                <input id="nova-conta-saldo" type="number" step="0.01" value="0" placeholder="Saldo inicial" class="w-28 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Criar</button>
+            </form>
+            <div id="lista-modal-contas" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- MODAL CATEGORIAS -->
+    <div id="modal-categorias" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl anim-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold">Categorias & Tetos Mensais</h3>
+                <button type="button" onclick="fecharModalCategorias()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-nova-categoria" class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4">
+                <input id="nova-cat-nome" type="text" required placeholder="Nome" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                <select id="nova-cat-tipo" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    <option value="despesa">Saída</option>
+                    <option value="receita">Entrada</option>
+                </select>
+                <input id="nova-cat-meta" type="number" step="0.01" min="0" placeholder="Teto (R$)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                <div class="sm:col-span-4 flex items-center justify-between pt-1">
+                    <label class="flex items-center gap-2 text-xs text-slate-400">
+                        Cor: <input id="nova-cat-cor" type="color" value="#2563eb" class="w-7 h-7 rounded bg-transparent border-0 cursor-pointer">
+                    </label>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Adicionar Categoria</button>
+                </div>
+            </form>
+            <div id="lista-modal-categorias" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <script>
+        const CREDENCIAIS = { usuario: '1804', senha: '551024A.b' };
+        const CHAVE_STORAGE = 'nexofin_dados_v2';
+        const CHAVE_SESSAO = 'nexofin_sessao_v2';
+        const CHAVE_TEMA = 'nexofin_tema_v2';
+
+        let chartCategorias = null;
+        let chartEvolucao = null;
+
+        const DADOS_PADRAO = {
+            contas: [
+                { id: 'c1', nome: 'Conta Principal', saldoInicial: 0 },
+                { id: 'c2', nome: 'Reserva', saldoInicial: 0 }
+            ],
+            categorias: [
+                { id: 'cat1', nome: 'Alimentação', tipo: 'despesa', cor: '#d97706', meta: 800 },
+                { id: 'cat2', nome: 'Habitação', tipo: 'despesa', cor: '#dc2626', meta: 1500 },
+                { id: 'cat3', nome: 'Mobilidade', tipo: 'despesa', cor: '#2563eb', meta: 400 },
+                { id: 'cat4', nome: 'Lazer & Assinaturas', tipo: 'despesa', cor: '#475569', meta: 300 },
+                { id: 'cat5', nome: 'Saúde', tipo: 'despesa', cor: '#0d9488', meta: 300 },
+                { id: 'cat6', nome: 'Salário', tipo: 'receita', cor: '#059669', meta: 0 },
+                { id: 'cat7', nome: 'Rendimentos', tipo: 'receita', cor: '#0284c7', meta: 0 }
+            ],
+            lancamentos: [],
+            caixinhas: [],
+            investimentos: []
+        };
+
+        let estado = carregarEstado();
+
+        function carregarEstado() {
+            try {
+                const salvo = localStorage.getItem(CHAVE_STORAGE);
+                if (!salvo) return structuredClone(DADOS_PADRAO);
+                const parsed = JSON.parse(salvo);
+                return {
+                    contas: Array.isArray(parsed.contas) && parsed.contas.length ? parsed.contas : structuredClone(DADOS_PADRAO.contas),
+                    categorias: Array.isArray(parsed.categorias) && parsed.categorias.length ? parsed.categorias : structuredClone(DADOS_PADRAO.categorias),
+                    lancamentos: Array.isArray(parsed.lancamentos) ? parsed.lancamentos : [],
+                    caixinhas: Array.isArray(parsed.caixinhas) ? parsed.caixinhas : [],
+                    investimentos: Array.isArray(parsed.investimentos) ? parsed.investimentos : []
+                };
+            } catch {
+                return structuredClone(DADOS_PADRAO);
+            }
+        }
+
+        function salvarEstado() {
+            localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+            renderizarTudo();
+        }
+
+        function gerarId(prefixo = 'id') {
+            return `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function formatarMoeda(valor) {
+            return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function obterMesAtual() {
+            const hoje = new Date();
+            return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function obterDataHoje() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function adicionarMeses(dataStr, meses) {
+            const [ano, mes, dia] = dataStr.split('-').map(Number);
+            const dt = new Date(ano, (mes - 1) + meses, 1);
+            const ultimoDia = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+            const diaAjustado = Math.min(dia, ultimoDia);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(diaAjustado).padStart(2, '0')}`;
+        }
+
+        // Autenticação
+        function verificarSessao() {
+            const logado = sessionStorage.getItem(CHAVE_SESSAO) === '1';
+            document.getElementById('tela-login').classList.toggle('hidden', logado);
+            document.getElementById('app-principal').classList.toggle('hidden', !logado);
+            if (logado) inicializarApp();
+        }
+
+        document.getElementById('form-login').addEventListener('submit', e => {
+            e.preventDefault();
+            const u = document.getElementById('login-usuario').value.trim();
+            const s = document.getElementById('login-senha').value;
+            if (u === CREDENCIAIS.usuario && s === CREDENCIAIS.senha) {
+                sessionStorage.setItem(CHAVE_SESSAO, '1');
+                document.getElementById('login-erro').classList.add('hidden');
+                verificarSessao();
+            } else {
+                document.getElementById('login-erro').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('btn-ver-senha').addEventListener('click', () => {
+            const inp = document.getElementById('login-senha');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('btn-sair').addEventListener('click', () => {
+            sessionStorage.removeItem(CHAVE_SESSAO);
+            verificarSessao();
+        });
+
+        // Tema
+        function aplicarTema(tema) {
+            const escuro = tema === 'dark';
+            document.documentElement.classList.toggle('dark', escuro);
+            document.getElementById('icone-tema').className = escuro ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+            localStorage.setItem(CHAVE_TEMA, tema);
+            if (document.getElementById('app-principal') && !document.getElementById('app-principal').classList.contains('hidden')) {
+                renderizarGraficos();
+            }
+        }
+
+        document.getElementById('btn-tema').addEventListener('click', () => {
+            const atual = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            aplicarTema(atual === 'dark' ? 'light' : 'dark');
+        });
+
+        // Navegação Sidebar
+        const titulosAbas = {
+            geral: 'Visão Geral',
+            metas: 'Metas & Tetos',
+            caixinhas: 'Caixinhas & Reservas',
+            investimentos: 'Investimentos',
+            fixas: 'Despesas Fixas',
+            tudo: 'Painel Completo'
+        };
+
+        function alternarAba(aba) {
+            document.getElementById('titulo-pagina').textContent = titulosAbas[aba] || 'Visão Geral';
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const ativo = btn.dataset.aba === aba;
+                btn.className = ativo
+                    ? 'nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-500/15 dark:text-blue-400 transition'
+                    : 'nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition';
+            });
+
+            const secoes = ['geral', 'metas', 'caixinhas', 'investimentos', 'fixas'];
+            secoes.forEach(sec => {
+                const el = document.getElementById(`secao-${sec}`);
+                el.classList.toggle('hidden', aba !== 'tudo' && aba !== sec);
+            });
+
+            fecharSidebarMobile();
+            renderizarGraficos();
+        }
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.addEventListener('click', () => alternarAba(btn.dataset.aba));
+        });
+
+        function fecharSidebarMobile() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+        }
+
+        document.getElementById('btn-abrir-sidebar').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.remove('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-fechar-sidebar').addEventListener('click', fecharSidebarMobile);
+        document.getElementById('sidebar-overlay').addEventListener('click', fecharSidebarMobile);
+
+        // Selects do Formulário Principal
+        function atualizarSelectsFormulario() {
+            const tipoSelecionado = document.querySelector('input[name="tipo"]:checked').value;
+            const selCat = document.getElementById('lancamento-categoria');
+            const cats = estado.categorias.filter(c => c.tipo === tipoSelecionado);
+            selCat.innerHTML = cats.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+
+            const selConta = document.getElementById('lancamento-conta');
+            selConta.innerHTML = estado.contas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+        }
+
+        document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', atualizarSelectsFormulario));
+        document.getElementById('lancamento-repeticao').addEventListener('change', e => {
+            document.getElementById('box-parcelas').classList.toggle('hidden', e.target.value !== 'parcelado');
+        });
+
+        // Criar Lançamento
+        document.getElementById('form-lancamento').addEventListener('submit', e => {
+            e.preventDefault();
+            const tipo = document.querySelector('input[name="tipo"]:checked').value;
+            const descricao = document.getElementById('lancamento-descricao').value.trim();
+            const valor = parseFloat(document.getElementById('lancamento-valor').value);
+            const data = document.getElementById('lancamento-data').value;
+            const categoriaId = document.getElementById('lancamento-categoria').value;
+            const contaId = document.getElementById('lancamento-conta').value;
+            const status = document.getElementById('lancamento-status').value;
+            const repeticao = document.getElementById('lancamento-repeticao').value;
+
+            if (!descricao || isNaN(valor) || valor <= 0) return;
+
+            if (repeticao === 'unico') {
+                estado.lancamentos.push({
+                    id: gerarId('lan'),
+                    tipo, descricao, valor, data, categoriaId, contaId, status, fixo: false
+                });
+            } else if (repeticao === 'parcelado') {
+                const totalParcelas = Math.max(2, parseInt(document.getElementById('lancamento-parcelas').value) || 2);
+                const valorParcela = Number((valor / totalParcelas).toFixed(2));
+                for (let i = 0; i < totalParcelas; i++) {
+                    estado.lancamentos.push({
+                        id: gerarId('lan'),
+                        tipo,
+                        descricao: `${descricao} (${i + 1}/${totalParcelas})`,
+                        valor: valorParcela,
+                        data: adicionarMeses(data, i),
+                        categoriaId,
+                        contaId,
+                        status: i === 0 ? status : 'pendente',
+                        fixo: false
+                    });
+                }
+            } else if (repeticao === 'fixo') {
+                for (let i = 0; i < 12; i++) {
+                    estado.lancamentos.push({
+                        id: gerarId('lan'),
+                        tipo,
+                        descricao,
+                        valor,
+                        data: adicionarMeses(data, i),
+                        categoriaId,
+                        contaId,
+                        status: i === 0 ? status : 'pendente',
+                        fixo: true
+                    });
+                }
+            }
+
+            e.target.reset();
+            document.getElementById('lancamento-data').value = obterDataHoje();
+            document.getElementById('box-parcelas').classList.add('hidden');
+            atualizarSelectsFormulario();
+            salvarEstado();
+        });
+
+        // Despesa Fixa Rápida
+        document.getElementById('form-fixa-rapida').addEventListener('submit', e => {
+            e.preventDefault();
+            const descricao = document.getElementById('fixa-descricao').value.trim();
+            const valor = parseFloat(document.getElementById('fixa-valor').value);
+            const dia = Math.min(31, Math.max(1, parseInt(document.getElementById('fixa-dia').value) || 10));
+            const mesBase = document.getElementById('filtro-mes').value || obterMesAtual();
+            const dataBase = `${mesBase}-${String(dia).padStart(2, '0')}`;
+            const catPadrao = estado.categorias.find(c => c.tipo === 'despesa')?.id || '';
+            const contaPadrao = estado.contas[0]?.id || '';
+
+            for (let i = 0; i < 12; i++) {
+                estado.lancamentos.push({
+                    id: gerarId('lan'),
+                    tipo: 'despesa',
+                    descricao,
+                    valor,
+                    data: adicionarMeses(dataBase, i),
+                    categoriaId: catPadrao,
+                    contaId: contaPadrao,
+                    status: 'pendente',
+                    fixo: true
+                });
+            }
+            e.target.reset();
+            salvarEstado();
+        });
+
+        // Caixinhas
+        document.getElementById('form-caixinha').addEventListener('submit', e => {
+            e.preventDefault();
+            estado.caixinhas.push({
+                id: gerarId('cx'),
+                nome: document.getElementById('caixinha-nome').value.trim(),
+                atual: parseFloat(document.getElementById('caixinha-atual').value) || 0,
+                meta: parseFloat(document.getElementById('caixinha-meta').value) || 1
+            });
+            e.target.reset();
+            salvarEstado();
+        });
+
+        // Investimentos
+        document.getElementById('form-investimento').addEventListener('submit', e => {
+            e.preventDefault();
+            estado.investimentos.push({
+                id: gerarId('inv'),
+                nome: document.getElementById('inv-nome').value.trim(),
+                classe: document.getElementById('inv-classe').value,
+                valor: parseFloat(document.getElementById('inv-valor').value) || 0
+            });
+            e.target.reset();
+            salvarEstado();
+        });
+
+        // Modais Contas & Categorias
+        function abrirModalContas() {
+            renderizarModalContas();
+            document.getElementById('modal-contas').classList.remove('hidden');
+            document.getElementById('modal-contas').classList.add('flex');
+        }
+
+        function fecharModalContas() {
+            document.getElementById('modal-contas').classList.add('hidden');
+            document.getElementById('modal-contas').classList.remove('flex');
+        }
+
+        document.getElementById('form-nova-conta').addEventListener('submit', e => {
+            e.preventDefault();
+            estado.contas.push({
+                id: gerarId('c'),
+                nome: document.getElementById('nova-conta-nome').value.trim(),
+                saldoInicial: parseFloat(document.getElementById('nova-conta-saldo').value) || 0
+            });
+            e.target.reset();
+            atualizarSelectsFormulario();
+            renderizarModalContas();
+            salvarEstado();
+        });
+
+        function renderizarModalContas() {
+            const lista = document.getElementById('lista-modal-contas');
+            lista.innerHTML = estado.contas.map(c => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                    <div>
+                        <p class="font-semibold">${c.nome}</p>
+                        <p class="text-[11px] text-slate-400 num">Inicial: ${formatarMoeda(c.saldoInicial)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="abrirEdicao('conta', '${c.id}')" class="p-2 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-500/10" title="Editar">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        ${estado.contas.length > 1 ? `
+                        <button onclick="excluirItem('contas', '${c.id}'); renderizarModalContas();" class="p-2 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10" title="Excluir">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function abrirModalCategorias() {
+            renderizarModalCategorias();
+            document.getElementById('modal-categorias').classList.remove('hidden');
+            document.getElementById('modal-categorias').classList.add('flex');
+        }
+
+        function fecharModalCategorias() {
+            document.getElementById('modal-categorias').classList.add('hidden');
+            document.getElementById('modal-categorias').classList.remove('flex');
+        }
+
+        document.getElementById('form-nova-categoria').addEventListener('submit', e => {
+            e.preventDefault();
+            estado.categorias.push({
+                id: gerarId('cat'),
+                nome: document.getElementById('nova-cat-nome').value.trim(),
+                tipo: document.getElementById('nova-cat-tipo').value,
+                meta: parseFloat(document.getElementById('nova-cat-meta').value) || 0,
+                cor: document.getElementById('nova-cat-cor').value
+            });
+            e.target.reset();
+            atualizarSelectsFormulario();
+            renderizarModalCategorias();
+            salvarEstado();
+        });
+
+        function renderizarModalCategorias() {
+            const lista = document.getElementById('lista-modal-categorias');
+            lista.innerHTML = estado.categorias.map(cat => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background:${cat.cor}"></span>
+                        <div>
+                            <p class="font-semibold">${cat.nome} <span class="text-[10px] uppercase text-slate-400">(${cat.tipo})</span></p>
+                            <p class="text-[11px] text-slate-400 num">${cat.tipo === 'despesa' ? `Teto: ${formatarMoeda(cat.meta)}` : 'Categoria de entrada'}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="abrirEdicao('categoria', '${cat.id}')" class="p-2 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-500/10" title="Editar">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="excluirItem('categorias', '${cat.id}'); renderizarModalCategorias();" class="p-2 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10" title="Excluir">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Sistema Universal de Edição
+        function abrirEdicao(entidade, id) {
+            const form = document.getElementById('form-edicao-dinamico');
+            const titulo = document.getElementById('modal-edicao-titulo');
+
+            if (entidade === 'lancamento') {
+                const item = estado.lancamentos.find(x => x.id === id);
+                if (!item) return;
+                titulo.textContent = 'Editar Lançamento';
+                const cats = estado.categorias.filter(c => c.tipo === item.tipo);
+                form.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Descrição</label>
+                        <input id="ed-desc" type="text" required value="${item.descricao.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Valor (R$)</label>
+                            <input id="ed-valor" type="number" step="0.01" min="0.01" required value="${item.valor}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Data</label>
+                            <input id="ed-data" type="date" required value="${item.data}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Categoria</label>
+                            <select id="ed-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                ${cats.map(c => `<option value="${c.id}" ${c.id === item.categoriaId ? 'selected' : ''}>${c.nome}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Conta</label>
+                            <select id="ed-conta" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                ${estado.contas.map(c => `<option value="${c.id}" ${c.id === item.contaId ? 'selected' : ''}>${c.nome}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Status</label>
+                            <select id="ed-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                <option value="pago" ${item.status === 'pago' ? 'selected' : ''}>Pago</option>
+                                <option value="pendente" ${item.status === 'pendente' ? 'selected' : ''}>Pendente</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end pb-2">
+                            <label class="flex items-center gap-2 text-xs cursor-pointer">
+                                <input id="ed-fixo" type="checkbox" ${item.fixo ? 'checked' : ''} class="rounded">
+                                <span>Despesa Fixa</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider">Salvar Alterações</button>
+                `;
+                form.onsubmit = ev => {
+                    ev.preventDefault();
+                    item.descricao = document.getElementById('ed-desc').value.trim();
+                    item.valor = parseFloat(document.getElementById('ed-valor').value) || item.valor;
+                    item.data = document.getElementById('ed-data').value;
+                    item.categoriaId = document.getElementById('ed-cat').value;
+                    item.contaId = document.getElementById('ed-conta').value;
+                    item.status = document.getElementById('ed-status').value;
+                    item.fixo = document.getElementById('ed-fixo').checked;
+                    fecharModalEdicao();
+                    salvarEstado();
+                };
+            } else if (entidade === 'caixinha') {
+                const item = estado.caixinhas.find(x => x.id === id);
+                if (!item) return;
+                titulo.textContent = 'Editar Caixinha';
+                form.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nome da Reserva</label>
+                        <input id="ed-cx-nome" type="text" required value="${item.nome.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Valor Guardado (R$)</label>
+                            <input id="ed-cx-atual" type="number" step="0.01" min="0" required value="${item.atual}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Objetivo Final (R$)</label>
+                            <input id="ed-cx-meta" type="number" step="0.01" min="1" required value="${item.meta}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider">Salvar Alterações</button>
+                `;
+                form.onsubmit = ev => {
+                    ev.preventDefault();
+                    item.nome = document.getElementById('ed-cx-nome').value.trim();
+                    item.atual = parseFloat(document.getElementById('ed-cx-atual').value) || 0;
+                    item.meta = parseFloat(document.getElementById('ed-cx-meta').value) || 1;
+                    fecharModalEdicao();
+                    salvarEstado();
+                };
+            } else if (entidade === 'investimento') {
+                const item = estado.investimentos.find(x => x.id === id);
+                if (!item) return;
+                titulo.textContent = 'Editar Investimento';
+                form.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Ativo</label>
+                        <input id="ed-inv-nome" type="text" required value="${item.nome.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Classe</label>
+                            <select id="ed-inv-classe" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                                ${['Renda Fixa', 'Ações / ETFs', 'Fundos Imobiliários', 'Cripto / Outros'].map(cl => `<option value="${cl}" ${cl === item.classe ? 'selected' : ''}>${cl}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Valor Atual (R$)</label>
+                            <input id="ed-inv-valor" type="number" step="0.01" min="0" required value="${item.valor}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider">Salvar Alterações</button>
+                `;
+                form.onsubmit = ev => {
+                    ev.preventDefault();
+                    item.nome = document.getElementById('ed-inv-nome').value.trim();
+                    item.classe = document.getElementById('ed-inv-classe').value;
+                    item.valor = parseFloat(document.getElementById('ed-inv-valor').value) || 0;
+                    fecharModalEdicao();
+                    salvarEstado();
+                };
+            } else if (entidade === 'conta') {
+                const item = estado.contas.find(x => x.id === id);
+                if (!item) return;
+                titulo.textContent = 'Editar Conta';
+                form.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nome da Conta</label>
+                        <input id="ed-c-nome" type="text" required value="${item.nome.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Saldo Inicial (R$)</label>
+                        <input id="ed-c-saldo" type="number" step="0.01" required value="${item.saldoInicial}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider">Salvar Alterações</button>
+                `;
+                form.onsubmit = ev => {
+                    ev.preventDefault();
+                    item.nome = document.getElementById('ed-c-nome').value.trim();
+                    item.saldoInicial = parseFloat(document.getElementById('ed-c-saldo').value) || 0;
+                    fecharModalEdicao();
+                    atualizarSelectsFormulario();
+                    renderizarModalContas();
+                    salvarEstado();
+                };
+            } else if (entidade === 'categoria') {
+                const item = estado.categorias.find(x => x.id === id);
+                if (!item) return;
+                titulo.textContent = 'Editar Categoria';
+                form.innerHTML = `
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nome</label>
+                        <input id="ed-cat-nome" type="text" required value="${item.nome.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Teto Mensal (R$)</label>
+                            <input id="ed-cat-meta" type="number" step="0.01" min="0" value="${item.meta || 0}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs num">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Cor</label>
+                            <input id="ed-cat-cor" type="color" value="${item.cor}" class="w-full h-9 rounded-xl bg-transparent border border-slate-200 dark:border-slate-800 cursor-pointer">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider">Salvar Alterações</button>
+                `;
+                form.onsubmit = ev => {
+                    ev.preventDefault();
+                    item.nome = document.getElementById('ed-cat-nome').value.trim();
+                    item.meta = parseFloat(document.getElementById('ed-cat-meta').value) || 0;
+                    item.cor = document.getElementById('ed-cat-cor').value;
+                    fecharModalEdicao();
+                    atualizarSelectsFormulario();
+                    renderizarModalCategorias();
+                    salvarEstado();
+                };
+            }
+
+            document.getElementById('modal-edicao').classList.remove('hidden');
+            document.getElementById('modal-edicao').classList.add('flex');
+        }
+
+        function fecharModalEdicao() {
+            document.getElementById('modal-edicao').classList.add('hidden');
+            document.getElementById('modal-edicao').classList.remove('flex');
+        }
+
+        function alternarStatusLancamento(id) {
+            const item = estado.lancamentos.find(x => x.id === id);
+            if (!item) return;
+            item.status = item.status === 'pago' ? 'pendente' : 'pago';
+            salvarEstado();
+        }
+
+        function excluirItem(colecao, id) {
+            estado[colecao] = estado[colecao].filter(x => x.id !== id);
+            salvarEstado();
+        }
+
+        // Renderizações
+        function renderizarTudo() {
+            renderizarResumoEContas();
+            renderizarRankingCategorias();
+            renderizarTabela();
+            renderizarMetas();
+            renderizarCaixinhas();
+            renderizarInvestimentos();
+            renderizarDespesasFixas();
+            renderizarGraficos();
+        }
+
+        function renderizarResumoEContas() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+
+            let saldoGeralPago = 0;
+            const cardsContas = estado.contas.map(conta => {
+                const movs = estado.lancamentos.filter(l => l.contaId === conta.id && l.status === 'pago');
+                const entradas = movs.filter(l => l.tipo === 'receita').reduce((a, b) => a + Number(b.valor), 0);
+                const saidas = movs.filter(l => l.tipo === 'despesa').reduce((a, b) => a + Number(b.valor), 0);
+                const saldo = Number(conta.saldoInicial || 0) + entradas - saidas;
+                saldoGeralPago += saldo;
+                return { ...conta, saldo };
+            });
+
+            document.getElementById('lista-cards-contas').innerHTML = cardsContas.map(c => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${c.nome}</p>
+                        <p class="text-sm font-bold num mt-0.5 ${c.saldo < 0 ? 'text-rose-500' : ''}">${formatarMoeda(c.saldo)}</p>
+                    </div>
+                    <button onclick="abrirEdicao('conta', '${c.id}')" class="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-500/10" title="Editar Conta">
+                        <i class="fa-solid fa-pen text-[11px]"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            const lancsMes = estado.lancamentos.filter(l => l.data.startsWith(mesFiltro));
+            const receitasPagas = lancsMes.filter(l => l.tipo === 'receita' && l.status === 'pago').reduce((a, b) => a + Number(b.valor), 0);
+            const receitasPendentes = lancsMes.filter(l => l.tipo === 'receita' && l.status === 'pendente').reduce((a, b) => a + Number(b.valor), 0);
+            const despesasPagas = lancsMes.filter(l => l.tipo === 'despesa' && l.status === 'pago').reduce((a, b) => a + Number(b.valor), 0);
+            const despesasPendentes = lancsMes.filter(l => l.tipo === 'despesa' && l.status === 'pendente').reduce((a, b) => a + Number(b.valor), 0);
+
+            const saldoPrevisto = saldoGeralPago + receitasPendentes - despesasPendentes;
+            const totalCaixinhas = estado.caixinhas.reduce((a, b) => a + Number(b.atual || 0), 0);
+            const totalInvestimentos = estado.investimentos.reduce((a, b) => a + Number(b.valor || 0), 0);
+            const taxaEconomia = receitasPagas > 0 ? Math.round(((receitasPagas - despesasPagas) / receitasPagas) * 100) : 0;
+
+            document.getElementById('card-saldo').textContent = formatarMoeda(saldoGeralPago);
+            document.getElementById('card-saldo-previsto').textContent = `Previsto: ${formatarMoeda(saldoPrevisto)}`;
+            document.getElementById('card-receitas').textContent = formatarMoeda(receitasPagas);
+            document.getElementById('card-receitas-pendentes').textContent = `Pendente: ${formatarMoeda(receitasPendentes)}`;
+            document.getElementById('card-despesas').textContent = formatarMoeda(despesasPagas);
+            document.getElementById('card-despesas-pendentes').textContent = `A pagar: ${formatarMoeda(despesasPendentes)}`;
+            document.getElementById('card-patrimonio').textContent = formatarMoeda(totalCaixinhas + totalInvestimentos);
+            document.getElementById('card-economia-mes').textContent = `Economia: ${taxaEconomia}%`;
+        }
+
+        function renderizarRankingCategorias() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+            const despesasMes = estado.lancamentos.filter(l => l.data.startsWith(mesFiltro) && l.tipo === 'despesa');
+            const totalDespesas = despesasMes.reduce((a, b) => a + Number(b.valor), 0);
+
+            const totaisPorCat = despesasMes.reduce((acc, item) => {
+                acc[item.categoriaId] = (acc[item.categoriaId] || 0) + Number(item.valor);
+                return acc;
+            }, {});
+
+            const lista = Object.entries(totaisPorCat)
+                .map(([catId, valor]) => {
+                    const cat = estado.categorias.find(c => c.id === catId) || { nome: 'Geral', cor: '#64748b' };
+                    const pct = totalDespesas > 0 ? Math.round((valor / totalDespesas) * 100) : 0;
+                    return { ...cat, valor, pct };
+                })
+                .sort((a, b) => b.valor - a.valor);
+
+            const container = document.getElementById('ranking-categorias');
+            if (!lista.length) {
+                container.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-4">Nenhuma saída registrada no período.</p>`;
+                return;
+            }
+
+            container.innerHTML = lista.map(item => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-medium flex items-center gap-2 truncate">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background:${item.cor}"></span>
+                            <span class="truncate">${item.nome}</span>
+                        </span>
+                        <span class="font-semibold num">${formatarMoeda(item.valor)}</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" style="width:${item.pct}%; background:${item.cor}"></div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 num mt-1 text-right">${item.pct}% do total</p>
+                </div>
+            `).join('');
+        }
+
+        function renderizarTabela() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+            const termo = document.getElementById('busca-extrato').value.toLowerCase();
+            const tipoFiltro = document.getElementById('filtro-tipo-extrato').value;
+
+            const filtrados = estado.lancamentos
+                .filter(l => l.data.startsWith(mesFiltro))
+                .filter(l => !termo || l.descricao.toLowerCase().includes(termo))
+                .filter(l => {
+                    if (tipoFiltro === 'todos') return true;
+                    if (tipoFiltro === 'pendente') return l.status === 'pendente';
+                    return l.tipo === tipoFiltro;
+                })
+                .sort((a, b) => b.data.localeCompare(a.data));
+
+            const tbody = document.getElementById('tabela-lancamentos');
+            if (!filtrados.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhum registro encontrado neste período.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(l => {
+                const cat = estado.categorias.find(c => c.id === l.categoriaId) || { nome: 'Geral', cor: '#64748b' };
+                const conta = estado.contas.find(c => c.id === l.contaId) || { nome: '-' };
+                const dataBr = l.data.split('-').reverse().join('/');
+                const pago = l.status === 'pago';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-3 font-medium">
+                            ${l.descricao}
+                            ${l.fixo ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">Fixo</span>' : ''}
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full" style="background:${cat.cor}"></span>
+                                ${cat.nome}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-slate-500">${conta.nome}</td>
+                        <td class="py-3 px-3 num text-slate-500">${dataBr}</td>
+                        <td class="py-3 px-3">
+                            <button onclick="alternarStatusLancamento('${l.id}')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${pago ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}">
+                                ${pago ? 'Pago' : 'Pendente'}
+                            </button>
+                        </td>
+                        <td class="py-3 px-3 text-right font-semibold num ${l.tipo === 'receita' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                            ${l.tipo === 'receita' ? '+' : '-'} ${formatarMoeda(l.valor)}
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            <button onclick="abrirEdicao('lancamento', '${l.id}')" class="p-1.5 text-slate-400 hover:text-blue-500" title="Editar">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="excluirItem('lancamentos', '${l.id}')" class="p-1.5 text-slate-400 hover:text-rose-500" title="Excluir">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderizarMetas() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+            const catsDespesa = estado.categorias.filter(c => c.tipo === 'despesa');
+            const container = document.getElementById('lista-metas-detalhada');
+
+            container.innerHTML = catsDespesa.map(cat => {
+                const gasto = estado.lancamentos
+                    .filter(l => l.categoriaId === cat.id && l.tipo === 'despesa' && l.data.startsWith(mesFiltro))
+                    .reduce((a, b) => a + Number(b.valor), 0);
+                const meta = Number(cat.meta || 0);
+                const pct = meta > 0 ? Math.min(100, Math.round((gasto / meta) * 100)) : 0;
+                const corBarra = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-blue-500';
+
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background:${cat.cor}"></span>
+                                <span class="text-xs font-semibold">${cat.nome}</span>
+                            </div>
+                            <button onclick="abrirEdicao('categoria', '${cat.id}')" class="text-xs text-slate-400 hover:text-blue-500" title="Editar Teto">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </div>
+                        <div class="flex justify-between text-xs num">
+                            <span>Gasto: <strong>${formatarMoeda(gasto)}</strong></span>
+                            <span class="text-slate-400">Teto: ${meta > 0 ? formatarMoeda(meta) : 'Sem limite'}</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full ${corBarra} transition-all" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarCaixinhas() {
+            const total = estado.caixinhas.reduce((a, b) => a + Number(b.atual || 0), 0);
+            document.getElementById('total-caixinhas').textContent = formatarMoeda(total);
+            const container = document.getElementById('lista-caixinhas');
+
+            if (!estado.caixinhas.length) {
+                container.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-6 text-center">Nenhuma caixinha cadastrada.</p>`;
+                return;
+            }
+
+            container.innerHTML = estado.caixinhas.map(cx => {
+                const pct = cx.meta > 0 ? Math.min(100, Math.round((cx.atual / cx.meta) * 100)) : 0;
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold">${cx.nome}</h4>
+                            <div class="flex gap-1">
+                                <button onclick="abrirEdicao('caixinha', '${cx.id}')" class="p-1.5 text-slate-400 hover:text-blue-500" title="Editar"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                                <button onclick="excluirItem('caixinhas', '${cx.id}')" class="p-1.5 text-slate-400 hover:text-rose-500" title="Excluir"><i class="fa-solid fa-trash text-[11px]"></i></button>
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-xs num">
+                            <span class="font-bold text-blue-600 dark:text-blue-400">${formatarMoeda(cx.atual)}</span>
+                            <span class="text-slate-400">/ ${formatarMoeda(cx.meta)} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-600" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarInvestimentos() {
+            const total = estado.investimentos.reduce((a, b) => a + Number(b.valor || 0), 0);
+            document.getElementById('total-investimentos').textContent = formatarMoeda(total);
+            const container = document.getElementById('lista-investimentos');
+
+            if (!estado.investimentos.length) {
+                container.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-6 text-center">Nenhum ativo cadastrado.</p>`;
+                return;
+            }
+
+            container.innerHTML = estado.investimentos.map(inv => {
+                const fatia = total > 0 ? Math.round((inv.valor / total) * 100) : 0;
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold">${inv.classe}</span>
+                            <h4 class="text-xs font-bold mt-0.5">${inv.nome}</h4>
+                            <p class="text-sm font-bold num mt-1">${formatarMoeda(inv.valor)} <span class="text-[11px] font-normal text-slate-400">(${fatia}%)</span></p>
+                        </div>
+                        <div class="flex gap-1">
+                            <button onclick="abrirEdicao('investimento', '${inv.id}')" class="p-2 text-slate-400 hover:text-blue-500" title="Editar"><i class="fa-solid fa-pen text-xs"></i></button>
+                            <button onclick="excluirItem('investimentos', '${inv.id}')" class="p-2 text-slate-400 hover:text-rose-500" title="Excluir"><i class="fa-solid fa-trash text-xs"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarDespesasFixas() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+            const fixas = estado.lancamentos.filter(l => l.fixo && l.data.startsWith(mesFiltro));
+
+            const pago = fixas.filter(f => f.status === 'pago').reduce((a, b) => a + Number(b.valor), 0);
+            const pendente = fixas.filter(f => f.status !== 'pago').reduce((a, b) => a + Number(b.valor), 0);
+
+            document.getElementById('fixas-total-pago').textContent = formatarMoeda(pago);
+            document.getElementById('fixas-total-pendente').textContent = formatarMoeda(pendente);
+
+            const container = document.getElementById('lista-despesas-fixas');
+            if (!fixas.length) {
+                container.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-6 text-center">Nenhuma despesa fixa para este mês.</p>`;
+                return;
+            }
+
+            container.innerHTML = fixas.map(f => {
+                const quitada = f.status === 'pago';
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-bold">${f.descricao}</p>
+                            <p class="text-xs num text-slate-500 mt-0.5">Venc. ${f.data.split('-').reverse().join('/')} · <strong>${formatarMoeda(f.valor)}</strong></p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="alternarStatusLancamento('${f.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${quitada ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}">
+                                ${quitada ? 'Pago' : 'Quitar'}
+                            </button>
+                            <button onclick="abrirEdicao('lancamento', '${f.id}')" class="p-1.5 text-slate-400 hover:text-blue-500" title="Editar"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Gráficos
+        function renderizarGraficos() {
+            const mesFiltro = document.getElementById('filtro-mes').value || obterMesAtual();
+            const corTexto = document.documentElement.classList.contains('dark') ? '#94a3b8' : '#475569';
+
+            const despesasMes = estado.lancamentos.filter(l => l.data.startsWith(mesFiltro) && l.tipo === 'despesa');
+            const mapaCat = {};
+            despesasMes.forEach(d => {
+                mapaCat[d.categoriaId] = (mapaCat[d.categoriaId] || 0) + Number(d.valor);
+            });
+
+            const labelsCat = [];
+            const valoresCat = [];
+            const coresCat = [];
+
+            Object.entries(mapaCat).forEach(([catId, val]) => {
+                const cat = estado.categorias.find(c => c.id === catId);
+                labelsCat.push(cat ? cat.nome : 'Outros');
+                valoresCat.push(val);
+                coresCat.push(cat ? cat.cor : '#475569');
+            });
+
+            const ctxCat = document.getElementById('grafico-categorias');
+            if (ctxCat) {
+                if (chartCategorias) chartCategorias.destroy();
+                chartCategorias = new Chart(ctxCat, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labelsCat.length ? labelsCat : ['Sem dados'],
+                        datasets: [{
+                            data: valoresCat.length ? valoresCat : [1],
+                            backgroundColor: coresCat.length ? coresCat : ['#334155'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '72%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: corTexto, boxWidth: 10, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+
+            const meses = [];
+            const recSerie = [];
+            const despSerie = [];
+            for (let i = 5; i >= 0; i--) {
+                const m = adicionarMeses(`${mesFiltro}-01`, -i).slice(0, 7);
+                meses.push(m.split('-').reverse().join('/'));
+                const doMes = estado.lancamentos.filter(l => l.data.startsWith(m));
+                recSerie.push(doMes.filter(l => l.tipo === 'receita').reduce((a, b) => a + Number(b.valor), 0));
+                despSerie.push(doMes.filter(l => l.tipo === 'despesa').reduce((a, b) => a + Number(b.valor), 0));
+            }
+
+            const ctxEv = document.getElementById('grafico-evolucao');
+            if (ctxEv) {
+                if (chartEvolucao) chartEvolucao.destroy();
+                chartEvolucao = new Chart(ctxEv, {
+                    type: 'bar',
+                    data: {
+                        labels: meses,
+                        datasets: [
+                            { label: 'Entradas', data: recSerie, backgroundColor: '#059669', borderRadius: 4 },
+                            { label: 'Saídas', data: despSerie, backgroundColor: '#dc2626', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: corTexto, boxWidth: 10, font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: corTexto, font: { size: 10 } }, grid: { display: false } },
+                            y: { ticks: { color: corTexto, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Backup & Restauração
+        document.getElementById('btn-exportar').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nexofin-backup-${obterDataHoje()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('input-importar').addEventListener('change', e => {
+            const arq = e.target.files[0];
+            if (!arq) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const dados = JSON.parse(ev.target.result);
+                    if (dados && Array.isArray(dados.lancamentos)) {
+                        estado = dados;
+                        salvarEstado();
+                        atualizarSelectsFormulario();
+                    }
+                } catch {}
+            };
+            reader.readAsText(arq);
+        });
+
+        // Filtros Dinâmicos
+        document.getElementById('filtro-mes').addEventListener('change', renderizarTudo);
+        document.getElementById('busca-extrato').addEventListener('input', renderizarTabela);
+        document.getElementById('filtro-tipo-extrato').addEventListener('change', renderizarTabela);
+
+        function inicializarApp() {
+            document.getElementById('filtro-mes').value = obterMesAtual();
+            document.getElementById('lancamento-data').value = obterDataHoje();
+            atualizarSelectsFormulario();
+            renderizarTudo();
+        }
+
+        aplicarTema(localStorage.getItem(CHAVE_TEMA) || 'dark');
+        verificarSessao();
+    </script>
+</body>
+</html>
